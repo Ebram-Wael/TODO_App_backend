@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
-
+const bcrypt = require("bcryptjs");
+const ToDo = require("./ToDo");
 const userSchema = new mongoose.Schema({
   username: {
     type: String,
@@ -21,13 +22,34 @@ const userSchema = new mongoose.Schema({
     maxlength: [15, "Last name must be at most 15 characters long"],
   },
   password: {
-     type: String, required: true 
-    },
+    type: String,
+    required: true,
+  },
   email: {
-     type: String, required: true, unique: true 
-    },
-  createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date, default: Date.now },
+    type: String,
+    required: true,
+    unique: true,
+  },
+  role: {
+    type: String,
+    enum: ["user", "admin"],
+    default: "user",
+  },
+  
+}, { timestamps: true });
+
+userSchema.pre("save", async function (next) {
+  if (this.isModified("password")) {
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+  }
+  next();
 });
+
+userSchema.pre("findByIdAndDelete", async function (next) {
+  const userId = this.getQuery()["_id"];
+  await ToDo.deleteMany({ user: userId });
+  next();
+})
 
 module.exports = mongoose.model("User", userSchema);

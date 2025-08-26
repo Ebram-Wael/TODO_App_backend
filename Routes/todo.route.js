@@ -7,7 +7,8 @@ const {
   updateToDoById,
   deleteToDoById,
 } = require("../controllers/todo.controller");
-
+const { auth } = require("../middleware/auth"); 
+router.use(auth);
 router.post("/", createToDo);
 router.get("/", getAllToDos);
 router.get("/:id", getToDoById);
